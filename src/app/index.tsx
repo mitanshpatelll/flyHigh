@@ -37,7 +37,8 @@ export default function AirplaneScreen() {
     let cancelled = false;
     let initialized = false;
     let renderer: THREE.WebGPURenderer | undefined;
-
+    const SPEED = 0.8; // units per second
+    let last = 0;
     void (async () => {
       const context = ref.current?.getContext("webgpu");
       if (!context) return;
@@ -58,6 +59,7 @@ export default function AirplaneScreen() {
       loadAirplane()
         .then((p) => {
           if (cancelled) return;
+          p.position.set(0, 3.1, 0);
           plane = p;
           scene.add(p);
         })
@@ -71,13 +73,30 @@ export default function AirplaneScreen() {
         renderer.dispose();
         return;
       }
+      const grid = new THREE.GridHelper(100, 100);
+      grid.position.y = -1;
+      scene.add(grid);
 
       renderer.setAnimationLoop((time) => {
-        renderer?.render(scene, camera);
+        const dt = last ? Math.min((time - last) / 1000, 0.05) : 0;
+        last = time;
+
         if (plane) {
-          plane.rotation.x = positionX.value * 0.002;
-          plane.rotation.y = positionY.value * 0.002;
+          // turn first, then move
+          plane.rotation.x = 0 + positionX.value * 0.002;
+          plane.rotation.y = 3.1 - positionY.value * 0.002;
+          plane.translateZ(SPEED * dt);
+
+          // camera follows the plane
+          camera.position.set(
+            plane.position.x,
+            plane.position.y + 0.3,
+            plane.position.z + 1.2,
+          );
+          camera.lookAt(plane.position);
         }
+
+        renderer?.render(scene, camera);
         context.present();
       });
     })();
@@ -90,7 +109,6 @@ export default function AirplaneScreen() {
       }
     };
   }, []);
-
   return (
     <GestureHandlerRootView>
       <View style={{ flex: 1 }}>
