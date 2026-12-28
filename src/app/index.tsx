@@ -1,12 +1,37 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { Canvas, type CanvasRef } from "react-native-webgpu";
 import * as THREE from "three/webgpu";
 
+import { loadAirplane } from "@/lib/load-airplane";
 import { makeWebGPURenderer } from "@/lib/make-webgpu-renderer";
+import {
+  GestureDetector,
+  GestureHandlerRootView,
+  usePanGesture,
+} from "react-native-gesture-handler";
+import { useSharedValue } from "react-native-reanimated";
 
-export default function ThreeCube() {
+export default function AirplaneScreen() {
   const ref = useRef<CanvasRef>(null);
+  const [lastLocation, setLastLocauseState] = useState<{
+    X: number;
+    Y: number;
+  }>({ X: 0, Y: 0 });
+  const positionX = useSharedValue(lastLocation.X);
+  const positionY = useSharedValue(lastLocation.Y);
+
+  const panGesture = usePanGesture({
+    onUpdate: (e) => {
+      positionX.value = e.translationY + lastLocation.X;
+      positionY.value = e.translationX + lastLocation.Y;
+    },
+    onDeactivate: () => {
+      setLastLocauseState({ X: positionX.value, Y: positionY.value });
+    },
+  });
+
+  useEffect(() => console.log(lastLocation), [lastLocation]);
 
   useEffect(() => {
     let cancelled = false;
@@ -23,24 +48,36 @@ export default function ThreeCube() {
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color("#111827");
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.3, 0.3, 0.3),
-        new THREE.MeshNormalMaterial(),
-      );
-      scene.add(mesh);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+      const sun = new THREE.DirectionalLight(0xffffff, 3);
+      sun.position.set(2, 3, 4);
+      scene.add(sun);
+
+      let plane: THREE.Group | undefined;
+      loadAirplane()
+        .then((p) => {
+          if (cancelled) return;
+          plane = p;
+          scene.add(p);
+        })
+        .catch((e) => console.error("Airplane failed to load", e));
 
       renderer = makeWebGPURenderer(context);
       await renderer.init();
       initialized = true;
+
       if (cancelled) {
         renderer.dispose();
         return;
       }
 
       renderer.setAnimationLoop((time) => {
-        mesh.rotation.x = time / 2_000;
-        mesh.rotation.y = time / 1_000;
         renderer?.render(scene, camera);
+        if (plane) {
+          plane.rotation.x = positionX.value * 0.002;
+          plane.rotation.y = positionY.value * 0.002;
+        }
         context.present();
       });
     })();
@@ -55,8 +92,12 @@ export default function ThreeCube() {
   }, []);
 
   return (
-    <View style={{ flex: 1 }}>
-      <Canvas ref={ref} style={{ flex: 1 }} />
-    </View>
+    <GestureHandlerRootView>
+      <View style={{ flex: 1 }}>
+        <GestureDetector gesture={panGesture}>
+          <Canvas ref={ref} style={{ flex: 1 }} />
+        </GestureDetector>
+      </View>
+    </GestureHandlerRootView>
   );
 }
