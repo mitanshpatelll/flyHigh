@@ -74,7 +74,7 @@ export default function AirplaneScreen() {
         return;
       }
       const grid = new THREE.GridHelper(100, 100);
-      grid.position.y = -1;
+      grid.position.y = 0;
       scene.add(grid);
 
       renderer.setAnimationLoop((time) => {
@@ -84,7 +84,7 @@ export default function AirplaneScreen() {
         if (plane) {
           // turn first, then move
           plane.rotation.x = 0 + positionX.value * 0.002;
-          plane.rotation.y = 3.1 - positionY.value * 0.002;
+          plane.rotation.y = -(3.1 - positionY.value * 0.002);
           plane.translateZ(SPEED * dt);
 
           // camera follows the plane
