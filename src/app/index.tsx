@@ -1,23 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { Canvas, type CanvasRef } from "react-native-webgpu";
 import * as THREE from "three/webgpu";
 
 import { loadAirplane } from "@/lib/load-airplane";
 import { makeWebGPURenderer } from "@/lib/make-webgpu-renderer";
 import {
-  GestureDetector,
-  GestureHandlerRootView,
-  usePanGesture,
+    GestureDetector,
+    GestureHandlerRootView,
+    useLongPressGesture,
+    usePanGesture,
 } from "react-native-gesture-handler";
-import { useSharedValue } from "react-native-reanimated";
+import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
 
 export default function AirplaneScreen() {
   const ref = useRef<CanvasRef>(null);
+  const [supported, setSupported] = useState(true);
   const [lastLocation, setLastLocauseState] = useState<{
     X: number;
     Y: number;
   }>({ X: 0, Y: 0 });
+
+  let plane: THREE.Group | undefined;
+  const easing = Easing.bezier(0.31, 0.04, 0.03, 1.04);
+
   const positionX = useSharedValue(lastLocation.X);
   const positionY = useSharedValue(lastLocation.Y);
 
@@ -31,7 +37,20 @@ export default function AirplaneScreen() {
     },
   });
 
-  useEffect(() => console.log(lastLocation), [lastLocation]);
+  const turningLeftZ = useSharedValue(plane?.position?.z);
+  const longPressGesture = useLongPressGesture({
+    onBegin: (e) => {
+      turningLeftZ.value = withTiming(2, {
+        duration: 500,
+        easing: easing,
+      });
+    },
+    onDeactivate: (e) => {
+      if (!e.canceled) {
+        console.log(`Long pressed for ${e.duration} ms!`);
+      }
+    },
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -40,6 +59,16 @@ export default function AirplaneScreen() {
     const SPEED = 0.8; // units per second
     let last = 0;
     void (async () => {
+      // three's WebGL2 fallback crashes on the WebGPU context we pass it, so stop here
+      const adapter = await navigator.gpu?.requestAdapter({
+        featureLevel: "compatibility",
+      });
+      if (cancelled) return;
+      if (!adapter) {
+        setSupported(false);
+        return;
+      }
+
       const context = ref.current?.getContext("webgpu");
       if (!context) return;
 
@@ -55,7 +84,6 @@ export default function AirplaneScreen() {
       sun.position.set(2, 3, 4);
       scene.add(sun);
 
-      let plane: THREE.Group | undefined;
       loadAirplane()
         .then((p) => {
           if (cancelled) return;
@@ -84,7 +112,7 @@ export default function AirplaneScreen() {
         if (plane) {
           // turn first, then move
           plane.rotation.x = 0 + positionX.value * 0.002;
-          plane.rotation.y = 3.1 - positionY.value * 0.002;
+          plane.rotation.y = -(3.1 - positionY.value * 0.002);
           plane.translateZ(SPEED * dt);
 
           // camera follows the plane
@@ -109,13 +137,48 @@ export default function AirplaneScreen() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (plane) plane?.rotateZ(turningLeftZ.value);
+  }, [turningLeftZ]);
+
+  if (!supported) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+          backgroundColor: "#111827",
+        }}
+      >
+        <Text style={{ color: "white", fontSize: 16, textAlign: "center" }}>
+          WebGPU is not supported on this browser or device.
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <GestureHandlerRootView>
-      <View style={{ flex: 1 }}>
-        <GestureDetector gesture={panGesture}>
+      <GestureDetector gesture={panGesture}>
+        <View style={{ flex: 1 }}>
           <Canvas ref={ref} style={{ flex: 1 }} />
-        </GestureDetector>
-      </View>
+          <GestureDetector gesture={longPressGesture}>
+            <View
+              style={{
+                position: "absolute",
+                width: 100,
+                height: 100,
+                bottom: 20,
+                left: 20,
+                backgroundColor: "red",
+              }}
+            ></View>
+          </GestureDetector>
+        </View>
+      </GestureDetector>
     </GestureHandlerRootView>
   );
 }

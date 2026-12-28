@@ -4,7 +4,11 @@ export { ErrorBoundary } from "expo-router";
 export default function RootLayout() {
   return (
     <GestureHandlerRootView>
-      <Stack>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+        }}
+      >
         <Stack.Screen name="index" options={{ title: "WebGPU examples" }} />
       </Stack>
     </GestureHandlerRootView>
