@@ -1,6 +1,7 @@
 import type { NativeCanvas } from "react-native-webgpu";
 import * as THREE from "three/webgpu";
 
+// Makes the native canvas look like a browser canvas, which is what three expects
 export class ReactNativeCanvas {
   constructor(private canvas: NativeCanvas) {}
 
