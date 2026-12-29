@@ -18,7 +18,14 @@ export default function AirplaneScreen() {
   const ref = useRef<CanvasRef>(null);
   const { panGesture, positionX, positionY } = usePanSteering();
   const turningLeftZ = useSharedValue(0);
-  const supported = useAirplaneScene(ref, positionX, positionY, turningLeftZ);
+  const SPEED = useSharedValue(0);
+  const supported = useAirplaneScene(
+    ref,
+    positionX,
+    positionY,
+    turningLeftZ,
+    SPEED,
+  );
 
   if (!supported) return <WebGPUUnsupported />;
 
@@ -29,7 +36,7 @@ export default function AirplaneScreen() {
           <Canvas ref={ref} style={{ flex: 1 }} />
           <TurnLeftButton turningLeftZ={turningLeftZ} button={"left"} />
           <TurnLeftButton turningLeftZ={turningLeftZ} button={"right"} />
-          <SpeedThrottle />
+          <SpeedThrottle SPEED={SPEED} />
         </View>
       </GestureDetector>
     </GestureHandlerRootView>

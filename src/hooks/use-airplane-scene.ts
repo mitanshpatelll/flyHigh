@@ -12,6 +12,7 @@ export function useAirplaneScene(
   positionX: SharedValue<number>,
   positionY: SharedValue<number>,
   turningLeftZ: SharedValue<number>,
+  SPEED: SharedValue<number>,
 ) {
   const [supported, setSupported] = useState(true);
   let plane: THREE.Group | undefined;
@@ -20,7 +21,7 @@ export function useAirplaneScene(
     let cancelled = false;
     let initialized = false;
     let renderer: THREE.WebGPURenderer | undefined;
-    const SPEED = 0.8; // units per second
+    // const SPEED = 0.8; // units per second
     let last = 0;
     const CAMERA_OFFSET = new THREE.Vector3(0, 0.3, -1.2); // height, distance behind
     const UP = new THREE.Vector3(0, 1, 0);
@@ -85,7 +86,7 @@ export function useAirplaneScene(
           plane.rotation.x = positionX.value * 0.002;
           plane.rotation.y = -(3.1 - positionY.value * 0.002) + heading;
           plane.rotation.z = bank;
-          plane.translateZ(SPEED * dt);
+          plane.translateZ(SPEED.value * dt);
 
           // camera follows the plane
           camera.position.set(
