@@ -7,6 +7,7 @@ import {
 import { useSharedValue } from "react-native-reanimated";
 import { Canvas, type CanvasRef } from "react-native-webgpu";
 
+import { SpeedThrottle } from "@/components/speed-throttle";
 import { TurnLeftButton } from "@/components/turn-left-button";
 import { WebGPUUnsupported } from "@/components/webgpu-unsupported";
 import { useAirplaneScene } from "@/hooks/use-airplane-scene";
@@ -26,7 +27,9 @@ export default function AirplaneScreen() {
       <GestureDetector gesture={panGesture}>
         <View style={{ flex: 1 }}>
           <Canvas ref={ref} style={{ flex: 1 }} />
-          <TurnLeftButton turningLeftZ={turningLeftZ} />
+          <TurnLeftButton turningLeftZ={turningLeftZ} button={"left"} />
+          <TurnLeftButton turningLeftZ={turningLeftZ} button={"right"} />
+          <SpeedThrottle />
         </View>
       </GestureDetector>
     </GestureHandlerRootView>

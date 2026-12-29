@@ -1,5 +1,5 @@
-import { type RefObject, useEffect, useState } from "react";
-import type { SharedValue } from "react-native-reanimated";
+import { useEffect, useState, type RefObject } from "react";
+import { type SharedValue } from "react-native-reanimated";
 import type { CanvasRef } from "react-native-webgpu";
 import * as THREE from "three/webgpu";
 
@@ -22,6 +22,11 @@ export function useAirplaneScene(
     let renderer: THREE.WebGPURenderer | undefined;
     const SPEED = 0.8; // units per second
     let last = 0;
+    const CAMERA_OFFSET = new THREE.Vector3(0, 0.3, -1.2); // height, distance behind
+    const UP = new THREE.Vector3(0, 1, 0);
+    const cameraTarget = new THREE.Vector3();
+    const TURN_SPEED = 0.2; // higher turns faster
+    let heading = 0;
     void (async () => {
       // three's WebGL2 fallback crashes on the WebGPU context we pass it, so stop here
       const adapter = await navigator.gpu?.requestAdapter({
@@ -75,8 +80,11 @@ export function useAirplaneScene(
 
         if (plane) {
           // turn first, then move
+          const bank = turningLeftZ.get();
+          heading -= bank * TURN_SPEED * dt;
           plane.rotation.x = positionX.value * 0.002;
-          plane.rotation.y = -(3.1 - positionY.value * 0.002);
+          plane.rotation.y = -(3.1 - positionY.value * 0.002) + heading;
+          plane.rotation.z = bank;
           plane.translateZ(SPEED * dt);
 
           // camera follows the plane
@@ -85,6 +93,12 @@ export function useAirplaneScene(
             plane.position.y + 0.3,
             plane.position.z + 1.2,
           );
+          cameraTarget
+            .copy(CAMERA_OFFSET)
+            .applyAxisAngle(UP, plane.rotation.y) // swing behind the tail
+            .add(plane.position);
+
+          camera.position.copy(cameraTarget);
           camera.lookAt(plane.position);
         }
 
@@ -101,11 +115,6 @@ export function useAirplaneScene(
       }
     };
   }, []);
-
-  // Not finished: this runs once, before the plane has loaded, so it does nothing yet
-  useEffect(() => {
-    if (plane) plane.rotateZ(turningLeftZ.value);
-  }, [turningLeftZ]);
 
   return supported;
 }
