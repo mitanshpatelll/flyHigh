@@ -6,6 +6,7 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 const MAX_TRAVEL = 160; // 200-40
 
@@ -15,9 +16,10 @@ export function SpeedThrottle({ SPEED }: { SPEED: SharedValue<number> }) {
   const startY = useSharedValue(0);
 
   const calculateThrottle = () => {
-    const speed = Math.round((Math.abs(positionY.value) / 160) * 100);
+    "worklet";
+    const speed = Math.round((Math.abs(positionY.value) / MAX_TRAVEL) * 100);
     SPEED.value = speed / 100;
-    setPercentage(speed);
+    scheduleOnRN(setPercentage, speed);
   };
 
   const speedGesture = usePanGesture({

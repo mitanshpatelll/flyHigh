@@ -44,7 +44,7 @@ export function useAirplaneScene(
       if (!context) return;
 
       const { width, height } = context.canvas;
-      const camera = new THREE.PerspectiveCamera(70, width / height, 0.01, 10);
+      const camera = new THREE.PerspectiveCamera(70, width / height, 0.01, 100);
       camera.position.z = 1;
 
       const scene = new THREE.Scene();
@@ -74,9 +74,6 @@ export function useAirplaneScene(
         renderer.dispose();
         return;
       }
-      const grid = new THREE.GridHelper(100, 100);
-      grid.position.y = -1;
-      scene.add(grid);
 
       renderer.setAnimationLoop((time) => {
         const dt = last ? Math.min((time - last) / 1000, 0.05) : 0;
@@ -91,7 +88,7 @@ export function useAirplaneScene(
           plane.translateZ(SPEED.value * dt);
 
           //terrain load
-          terrain.update(plane.position.x + 100, plane.position.y + 100);
+          terrain.update(plane.position.x, plane.position.z);
           // camera follows the plane
           camera.position.set(
             plane.position.x,

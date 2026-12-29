@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { usePanGesture } from "react-native-gesture-handler";
 import { useSharedValue } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 // Turns finger drags into steering values for the plane
 export function usePanSteering() {
@@ -17,7 +18,10 @@ export function usePanSteering() {
       positionY.value = e.translationX + lastLocation.Y;
     },
     onDeactivate: () => {
-      setLastLocation({ X: positionX.value, Y: positionY.value });
+      scheduleOnRN(setLastLocation, {
+        X: positionX.value,
+        Y: positionY.value,
+      });
     },
   });
 
