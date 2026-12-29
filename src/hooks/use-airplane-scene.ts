@@ -5,6 +5,7 @@ import * as THREE from "three/webgpu";
 
 import { loadAirplane } from "@/lib/load-airplane";
 import { makeWebGPURenderer } from "@/lib/make-webgpu-renderer";
+import { createTerrain } from "@/lib/terrain";
 
 // Builds the 3D scene and draws every frame. Returns false if WebGPU is missing.
 export function useAirplaneScene(
@@ -16,7 +17,7 @@ export function useAirplaneScene(
 ) {
   const [supported, setSupported] = useState(true);
   let plane: THREE.Group | undefined;
-
+  const SKY = 0xa8d0f0;
   useEffect(() => {
     let cancelled = false;
     let initialized = false;
@@ -47,7 +48,9 @@ export function useAirplaneScene(
       camera.position.z = 1;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color("#111827");
+      scene.background = new THREE.Color(SKY);
+      scene.fog = new THREE.Fog(SKY, 15, 40); // hides the far edge
+      const terrain = createTerrain(scene);
 
       scene.add(new THREE.AmbientLight(0xffffff, 1.5));
       const sun = new THREE.DirectionalLight(0xffffff, 3);
@@ -78,7 +81,6 @@ export function useAirplaneScene(
       renderer.setAnimationLoop((time) => {
         const dt = last ? Math.min((time - last) / 1000, 0.05) : 0;
         last = time;
-
         if (plane) {
           // turn first, then move
           const bank = turningLeftZ.get();
@@ -88,6 +90,8 @@ export function useAirplaneScene(
           plane.rotation.z = bank;
           plane.translateZ(SPEED.value * dt);
 
+          //terrain load
+          terrain.update(plane.position.x + 100, plane.position.y + 100);
           // camera follows the plane
           camera.position.set(
             plane.position.x,
