@@ -4,7 +4,7 @@ import * as THREE from "three/webgpu";
 const SIZE = 20; // tile width
 const SEGMENTS = 32; // detail per tile
 const GRID = 5; // 5 x 5 tiles
-const GROUND_Y = -5;
+export const GROUND_Y = -5;
 const PEAK = 4; // tallest mountain
 
 const noise = new SimplexNoise();
@@ -14,7 +14,10 @@ function heightAt(x: number, z: number) {
   const n =
     noise.noise(x * 0.05, z * 0.05) * 0.7 +
     noise.noise(x * 0.15, z * 0.15) * 0.3;
-  return Math.pow(Math.max(0, n), 1.5) * PEAK;
+  // 0 at the airport, rising to full mountains 15 units away
+  const edge = Math.max(Math.abs(x) - 7, Math.abs(z + 6) - 11);
+  const flat = THREE.MathUtils.smoothstep(edge, 0, 15);
+  return Math.pow(Math.max(0, n), 1.5) * PEAK * flat;
 }
 
 export function createTerrain(scene: THREE.Scene) {

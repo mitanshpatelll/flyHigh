@@ -3,9 +3,10 @@ import { type SharedValue } from "react-native-reanimated";
 import type { CanvasRef } from "react-native-webgpu";
 import * as THREE from "three/webgpu";
 
+import { createAirport } from "@/lib/airport";
 import { loadAirplane } from "@/lib/load-airplane";
 import { makeWebGPURenderer } from "@/lib/make-webgpu-renderer";
-import { createTerrain } from "@/lib/terrain";
+import { createTerrain, GROUND_Y } from "@/lib/terrain";
 
 // Builds the 3D scene and draws every frame. Returns false if WebGPU is missing.
 export function useAirplaneScene(
@@ -51,6 +52,7 @@ export function useAirplaneScene(
       scene.background = new THREE.Color(SKY);
       scene.fog = new THREE.Fog(SKY, 15, 40); // hides the far edge
       const terrain = createTerrain(scene);
+      createAirport(scene);
 
       scene.add(new THREE.AmbientLight(0xffffff, 1.5));
       const sun = new THREE.DirectionalLight(0xffffff, 3);
@@ -75,6 +77,8 @@ export function useAirplaneScene(
         return;
       }
 
+      if (plane) plane.position.set(0, GROUND_Y + 0.25, 0);
+
       renderer.setAnimationLoop((time) => {
         const dt = last ? Math.min((time - last) / 1000, 0.05) : 0;
         last = time;
@@ -85,6 +89,7 @@ export function useAirplaneScene(
           plane.rotation.x = positionX.value * 0.002;
           plane.rotation.y = -(3.1 - positionY.value * 0.002) + heading;
           plane.rotation.z = bank;
+          plane.position.y = Math.max(plane.position.y, GROUND_Y + 0.25);
           plane.translateZ(SPEED.value * dt);
 
           //terrain load
