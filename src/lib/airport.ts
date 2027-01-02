@@ -24,7 +24,7 @@ export function createAirport(scene: THREE.Scene) {
 
   box(2, 0.04, 16, 0, 0.02, 0, 0x33363b); // runway
   for (let z = -7; z <= 7; z += 2) {
-    box(0.1, 0.02, 1, 0, 0.05, z, 0xffffff); // center line
+    box(0.1, 0.02, 1, 0, 0.031, z, 0xffffff); // center line
   }
   box(3, 0.04, 6, 2.5, 0.02, 0, 0x55595f); // parking area
   box(1.5, 1, 4, 4.8, 0.5, 0, 0xd8dde3); // terminal

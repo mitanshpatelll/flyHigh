@@ -4,9 +4,12 @@ import type { CanvasRef } from "react-native-webgpu";
 import * as THREE from "three/webgpu";
 
 import { createAirport } from "@/lib/airport";
-import { loadAirplane } from "@/lib/load-airplane";
+import { Airplane } from "@/lib/airplane";
 import { makeWebGPURenderer } from "@/lib/make-webgpu-renderer";
 import { createTerrain, GROUND_Y } from "@/lib/terrain";
+
+// Height of the plane when its wheels touch the runway
+const RUNWAY_Y = GROUND_Y + 0.04 + Airplane.WHEEL_BOTTOM;
 
 // Builds the 3D scene and draws every frame. Returns false if WebGPU is missing.
 export function useAirplaneScene(
@@ -15,13 +18,14 @@ export function useAirplaneScene(
   positionY: SharedValue<number>,
   turningLeftZ: SharedValue<number>,
   SPEED: SharedValue<number>,
+  gearOpen: SharedValue<boolean>,
 ) {
   const [supported, setSupported] = useState(true);
-  let plane: THREE.Group | undefined;
   const SKY = 0xa8d0f0;
   useEffect(() => {
     let cancelled = false;
     let initialized = false;
+    let plane: Airplane | undefined;
     let renderer: THREE.WebGPURenderer | undefined;
     // const SPEED = 0.8; // units per second
     let last = 0;
@@ -59,14 +63,9 @@ export function useAirplaneScene(
       sun.position.set(2, 3, 4);
       scene.add(sun);
 
-      loadAirplane()
-        .then((p) => {
-          if (cancelled) return;
-          p.position.set(0, 3.1, 0);
-          plane = p;
-          scene.add(p);
-        })
-        .catch((e) => console.error("Airplane failed to load", e));
+      plane = new Airplane();
+      plane.position.set(0, RUNWAY_Y, 0); // start on the runway
+      scene.add(plane);
 
       renderer = makeWebGPURenderer(context);
       await renderer.init();
@@ -77,19 +76,21 @@ export function useAirplaneScene(
         return;
       }
 
-      if (plane) plane.position.set(0, GROUND_Y + 0.25, 0);
-
       renderer.setAnimationLoop((time) => {
         const dt = last ? Math.min((time - last) / 1000, 0.05) : 0;
         last = time;
         if (plane) {
+          if (gearOpen.get()) plane.openGear();
+          else plane.closeGear();
+          plane.update(dt);
+
           // turn first, then move
           const bank = turningLeftZ.get();
           heading -= bank * TURN_SPEED * dt;
           plane.rotation.x = positionX.value * 0.002;
           plane.rotation.y = -(3.1 - positionY.value * 0.002) + heading;
           plane.rotation.z = bank;
-          plane.position.y = Math.max(plane.position.y, GROUND_Y + 0.25);
+          plane.position.y = Math.max(plane.position.y, RUNWAY_Y);
           plane.translateZ(SPEED.value * dt);
 
           //terrain load
@@ -116,6 +117,7 @@ export function useAirplaneScene(
 
     return () => {
       cancelled = true;
+      plane?.dispose();
       if (initialized) {
         renderer?.setAnimationLoop(null);
         renderer?.dispose();

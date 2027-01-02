@@ -7,6 +7,7 @@ import {
 import { useSharedValue } from "react-native-reanimated";
 import { Canvas, type CanvasRef } from "react-native-webgpu";
 
+import { GearButton } from "@/components/gear-button";
 import { SpeedThrottle } from "@/components/speed-throttle";
 import { TurnLeftButton } from "@/components/turn-left-button";
 import { WebGPUUnsupported } from "@/components/webgpu-unsupported";
@@ -19,12 +20,14 @@ export default function AirplaneScreen() {
   const { panGesture, positionX, positionY } = usePanSteering();
   const turningLeftZ = useSharedValue(0);
   const SPEED = useSharedValue(0);
+  const gearOpen = useSharedValue(true);
   const supported = useAirplaneScene(
     ref,
     positionX,
     positionY,
     turningLeftZ,
     SPEED,
+    gearOpen,
   );
 
   if (!supported) return <WebGPUUnsupported />;
@@ -37,6 +40,7 @@ export default function AirplaneScreen() {
           <TurnLeftButton turningLeftZ={turningLeftZ} button={"left"} />
           <TurnLeftButton turningLeftZ={turningLeftZ} button={"right"} />
           <SpeedThrottle SPEED={SPEED} />
+          <GearButton gearOpen={gearOpen} />
         </View>
       </GestureDetector>
     </GestureHandlerRootView>
